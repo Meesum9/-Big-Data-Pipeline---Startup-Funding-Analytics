@@ -1,0 +1,82 @@
+services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:15
+    container_name: startup_funding_db
+    environment:
+      POSTGRES_DB: startup_funding
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password123
+      POSTGRES_INITDB_ARGS: "--encoding=UTF-8"
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./init_db.sql:/docker-entrypoint-initdb.d/init_db.sql
+    networks:
+      - big_data_network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Streamlit Dashboard
+  streamlit:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.streamlit
+    container_name: startup_funding_dashboard
+    ports:
+      - "8501:8501"
+    environment:
+      - DB_HOST=postgres
+      - DB_PORT=5432
+      - DB_NAME=startup_funding
+      - DB_USER=postgres
+      - DB_PASSWORD=password123
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - big_data_network
+    restart: unless-stopped
+    volumes:
+      - ../streamlit:/app/streamlit
+      - ../src:/app/src
+      - ../data:/app/data
+
+  # ETL Pipeline (optional - for running data processing)
+  etl:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.etl
+    container_name: startup_funding_etl
+    environment:
+      - DB_HOST=postgres
+      - DB_PORT=5432
+      - DB_NAME=startup_funding
+      - DB_USER=postgres
+      - DB_PASSWORD=password123
+      - KAGGLE_USERNAME=${KAGGLE_USERNAME}
+      - KAGGLE_KEY=${KAGGLE_KEY}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - big_data_network
+    restart: "no"
+    volumes:
+      - ../src:/app/src
+      - ../data:/app/data
+    profiles:
+      - etl
+
+volumes:
+  postgres_data:
+    driver: local
+
+networks:
+  big_data_network:
+    driver: bridge
