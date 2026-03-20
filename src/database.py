@@ -10,7 +10,13 @@ import logging
 from typing import Optional, List, Dict, Any
 from contextlib import contextmanager
 
-from .config import Config
+try:
+    # Works when imported as part of the `src` package (e.g. `src.database`)
+    from .config import Config
+except ImportError:
+    # Works when `database.py` is imported as a standalone module (e.g. Streamlit
+    # app adds `src/` to `sys.path` and does `import database`).
+    from config import Config
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)

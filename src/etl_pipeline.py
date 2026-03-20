@@ -12,9 +12,17 @@ import kagglehub
 from kagglehub import KaggleDatasetAdapter
 from pathlib import Path
 
-from .config import Config
-from .database import db_manager
-from .data_cleaner import DataCleaner
+try:
+    # Preferred: package imports when running as `python -m src.etl_pipeline`
+    from .config import Config
+    from .database import db_manager
+    from .data_cleaner import DataCleaner
+except ImportError:
+    # Fallback: allow running when callers add `src/` to `sys.path` and import
+    # modules as top-level (similar to the Streamlit dashboard approach).
+    from config import Config
+    from database import db_manager
+    from data_cleaner import DataCleaner
 
 logger = logging.getLogger(__name__)
 
